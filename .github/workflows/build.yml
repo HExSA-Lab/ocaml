@@ -304,11 +304,11 @@ jobs:
           MAKE_ARG=-j OCAMLRUNPARAM=b,v=0 bash -xe tools/ci/actions/runner.sh re-test-in-prefix
 
   i386:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: config
     container:
       image: debian:13
-      options: --platform linux/i386 --user root
+      options: --platform linux/i386 --user root --cap-add=SYS_NICE
     steps:
       - name: OS Dependencies
         run: |
