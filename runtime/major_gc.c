@@ -1151,7 +1151,12 @@ struct mark_stack {
 
    The recorded blocks were marked in this cycle, so they are still live
    when the cycle ends. Pointers created after a far block was scanned are
-   missed in this cycle, and found by the next one. */
+   missed in this cycle, and found by the next one.
+
+   Pointers to static data (atoms and constants compiled into the program,
+   with status NOT_MARKABLE) are not counted: migration never moves static
+   data, so such a pointer would request a compaction at the end of every
+   cycle without anything to move. */
 
 /* Far-to-near pointers marked in the current cycle, by all domains. */
 static atomic_uintnat far_edges_count = 0;
@@ -1163,6 +1168,16 @@ static int far_migration_requested = 0;
 /* Bound on the size of each domain's record, in entries. Beyond it, far
    migration falls back to scanning all far blocks. */
 #define FAR_EDGES_MAX_LEN ((uintnat)1 << 20)
+
+/* Whether [child], a markable field of a far block, is a far-to-near
+   pointer that migration can act on: [child] is near, and in the heap. */
+Caml_inline int is_far_edge(value child)
+{
+  if (Is_far_addr((void*)child)) return 0;
+  header_t hd = Hd_val(child);
+  if (Tag_hd(hd) == Infix_tag) hd = Hd_val(child - Infix_offset_hd(hd));
+  return !Has_status_hd(hd, NOT_MARKABLE);
+}
 
 static void far_edge_record(struct mark_stack* stk, value child)
 {
@@ -1594,7 +1609,7 @@ again:
       if (Is_markable(child)) {
         if (pb_full(&pb))
           break;
-        if (far_block && !Is_far_addr((void*)child)) {
+        if (far_block && is_far_edge(child)) {
           far_edges++;
           far_edge_record(stk, child);
         }
