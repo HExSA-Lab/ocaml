@@ -567,6 +567,9 @@ caml_empty_minor_heap_promote(caml_domain_state* domain,
   st.domain = domain;
 
   prev_alloc_words = domain->allocated_words;
+  /* Only promotion allocates in this domain's far sub-heap from here on. */
+  uintnat prev_far_alloc_words =
+    caml_shared_far_alloc_words(domain->shared_heap);
 
   caml_gc_log ("Minor collection of domain %d starting", domain->id);
   CAML_EV_BEGIN(EV_MINOR);
@@ -770,6 +773,9 @@ caml_empty_minor_heap_promote(caml_domain_state* domain,
                   Bsize_wsize(domain->allocated_words - prev_alloc_words));
   CAML_EV_COUNTER(EV_C_MINOR_PROMOTED_WORDS,
                   domain->allocated_words - prev_alloc_words);
+  CAML_EV_COUNTER(EV_C_FAR_PROMOTED_WORDS,
+                  caml_shared_far_alloc_words(domain->shared_heap)
+                  - prev_far_alloc_words);
 
   CAML_EV_COUNTER(EV_C_MINOR_ALLOCATED, minor_allocated_bytes);
   CAML_EV_COUNTER(EV_C_MINOR_ALLOCATED_WORDS,

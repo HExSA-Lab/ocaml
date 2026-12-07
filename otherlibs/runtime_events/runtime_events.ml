@@ -44,6 +44,16 @@ type runtime_counter =
 | EV_C_MAJOR_SLICE_BUDGET
 | EV_C_MINOR_ALLOCATED_WORDS
 | EV_C_MINOR_PROMOTED_WORDS
+| EV_C_FAR_PROMOTED_WORDS
+| EV_C_FAR_EDGES
+| EV_C_FAR_EDGES_RECORDED
+| EV_C_FAR_EDGES_OVERFLOW
+| EV_C_FAR_MIGRATE_SEEDS
+| EV_C_FAR_MIGRATED_BLOCKS
+| EV_C_FAR_MIGRATED_WORDS
+| EV_C_FAR_HEAP_WORDS
+| EV_C_FAR_HEAP_LIVE_WORDS
+| EV_C_FAR_HEAP_FRAG_WORDS
 
 type runtime_phase =
 | EV_EXPLICIT_GC_SET
@@ -95,6 +105,9 @@ type runtime_phase =
 | EV_COMPACT_FORWARD
 | EV_COMPACT_RELEASE
 | EV_EMPTY_MINOR
+| EV_MINOR_EPHE_CLEAN
+| EV_FAR_MIGRATE
+| EV_COMPACT_EVACUATE_FAR
 
 type lifecycle =
   EV_RING_START
@@ -153,6 +166,16 @@ let runtime_counter_name counter =
       "major_slice_target"
   | EV_C_MAJOR_SLICE_BUDGET ->
       "major_slice_budget"
+  | EV_C_FAR_PROMOTED_WORDS -> "far_promoted_words"
+  | EV_C_FAR_EDGES -> "far_edges"
+  | EV_C_FAR_EDGES_RECORDED -> "far_edges_recorded"
+  | EV_C_FAR_EDGES_OVERFLOW -> "far_edges_overflow"
+  | EV_C_FAR_MIGRATE_SEEDS -> "far_migrate_seeds"
+  | EV_C_FAR_MIGRATED_BLOCKS -> "far_migrated_blocks"
+  | EV_C_FAR_MIGRATED_WORDS -> "far_migrated_words"
+  | EV_C_FAR_HEAP_WORDS -> "far_heap_words"
+  | EV_C_FAR_HEAP_LIVE_WORDS -> "far_heap_live_words"
+  | EV_C_FAR_HEAP_FRAG_WORDS -> "far_heap_frag_words"
 
 
 let runtime_phase_name phase =
@@ -206,6 +229,9 @@ let runtime_phase_name phase =
   | EV_COMPACT_FORWARD -> "compaction_forward"
   | EV_COMPACT_RELEASE -> "compaction_release"
   | EV_EMPTY_MINOR -> "empty_minor"
+  | EV_MINOR_EPHE_CLEAN -> "minor_ephe_clean"
+  | EV_FAR_MIGRATE -> "far_migrate"
+  | EV_COMPACT_EVACUATE_FAR -> "compaction_evacuate_far"
 
 let lifecycle_name lifecycle =
   match lifecycle with

@@ -1858,6 +1858,7 @@ static void cycle_major_heap_from_stw_single(
     uintnat edges = atomic_exchange(&far_edges_count, 0);
     uintnat threshold = caml_params->far_migrate_threshold;
     far_migration_requested = threshold != 0 && edges >= threshold;
+    CAML_EV_COUNTER(EV_C_FAR_EDGES, edges);
     if (edges != 0)
       caml_gc_log("Far-to-near pointers marked: %" CAML_PRIuNAT
                   " (threshold %" CAML_PRIuNAT ")%s", edges, threshold,
@@ -2000,6 +2001,9 @@ static void stw_cycle_all_domains(
   }
   /* The compaction (if any) is over on all domains: its last barrier is
      after the far migration read the records. */
+  CAML_EV_COUNTER(EV_C_FAR_EDGES_RECORDED, domain->mark_stack->far_edges_len);
+  CAML_EV_COUNTER(EV_C_FAR_EDGES_OVERFLOW,
+                  (uintnat)domain->mark_stack->far_edges_overflow);
   far_edges_clear(domain->mark_stack);
 
   /* Update GC stats (as these could have significantly changed if there was a
@@ -2022,6 +2026,7 @@ static void stw_cycle_all_domains(
                   (uintnat)local_stats.pool_live_blocks);
   CAML_EV_COUNTER(EV_C_MAJOR_HEAP_LARGE_BLOCKS,
                   (uintnat)local_stats.large_blocks);
+  caml_emit_far_heap_stats(Caml_state->shared_heap);
 
   domain->sweeping_done = 0;
   domain->marking_done = 0;
