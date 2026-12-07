@@ -122,6 +122,10 @@ struct caml_heap_state {
      cycled, orphaned and adopted along with it. NULL for the far sub-heap
      itself. */
   struct caml_heap_state* far_heap;
+
+  /* Words (with headers) allocated in this heap by [caml_shared_try_alloc_far]
+     since it was created. Only maintained for the far sub-heap. */
+  uintnat far_alloc_words;
 };
 
 /* You need to hold the heap's [Freelist] lock to call these functions. */
@@ -146,6 +150,7 @@ static struct caml_heap_state* init_heap (int far) {
     heap->owner = Caml_state;
     heap->far = far;
     heap->far_heap = NULL;
+    heap->far_alloc_words = 0;
 
     memset(&heap->stats, 0, sizeof(heap->stats));
   }
@@ -580,7 +585,24 @@ value* caml_shared_try_alloc_far(struct caml_heap_state* local,
                                  mlsize_t wosize, tag_t tag,
                                  reserved_t reserved)
 {
-  return shared_try_alloc(local->far_heap, wosize, tag, reserved);
+  value* p = shared_try_alloc(local->far_heap, wosize, tag, reserved);
+  if (p != NULL) local->far_heap->far_alloc_words += Whsize_wosize(wosize);
+  return p;
+}
+
+uintnat caml_shared_far_alloc_words(struct caml_heap_state* local)
+{
+  return local->far_heap->far_alloc_words;
+}
+
+void caml_emit_far_heap_stats(struct caml_heap_state* local)
+{
+  struct heap_stats* s = &local->far_heap->stats;
+  CAML_EV_COUNTER(EV_C_FAR_HEAP_WORDS,
+                  (uintnat)(s->pool_words + s->large_words));
+  CAML_EV_COUNTER(EV_C_FAR_HEAP_LIVE_WORDS,
+                  (uintnat)(s->pool_live_words + s->large_words));
+  CAML_EV_COUNTER(EV_C_FAR_HEAP_FRAG_WORDS, (uintnat)s->pool_frag_words);
 }
 
 static value* shared_try_alloc(struct caml_heap_state* local,
@@ -1551,6 +1573,10 @@ static void far_migrate(int participating_count,
   while (ok && far_mig.stack_len > 0)
     ok = far_mig_scan(far, far_mig.stack[--far_mig.stack_len]);
 
+  CAML_EV_COUNTER(EV_C_FAR_MIGRATE_SEEDS, num_seeds);
+  CAML_EV_COUNTER(EV_C_FAR_MIGRATED_BLOCKS, far_mig.moved_len);
+  CAML_EV_COUNTER(EV_C_FAR_MIGRATED_WORDS, far_mig.moved_words);
+
   if (!ok)
     caml_gc_log("Far migration: out of memory, stopping early");
   if (seeded)
@@ -1875,14 +1901,19 @@ void caml_compact_heap(caml_domain_state* domain_state,
      memory into far memory, before any evacuation, while the others wait.
      The moved blocks are left with forwarding pointers, which the second
      phase below follows. */
-  if (participants[0] == Caml_state)
+  if (participants[0] == Caml_state) {
+    CAML_EV_BEGIN(EV_FAR_MIGRATE);
     far_migrate(participating_count, participants, far_seeded);
+    CAML_EV_END(EV_FAR_MIGRATE);
+  }
   caml_global_barrier(participating_count);
 
   /* Evacuate the near heap and the far sub-heap separately, so that each
      is compacted within itself. */
   pool *evacuated_pools = compact_evacuate(heap);
+  CAML_EV_BEGIN(EV_COMPACT_EVACUATE_FAR);
   pool *evacuated_far_pools = compact_evacuate(heap->far_heap);
+  CAML_EV_END(EV_COMPACT_EVACUATE_FAR);
 
   CAML_EV_END(EV_COMPACT_EVACUATE);
   caml_global_barrier(participating_count);

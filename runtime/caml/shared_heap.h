@@ -50,6 +50,14 @@ value* caml_shared_try_alloc(struct caml_heap_state*,
 value* caml_shared_try_alloc_far(struct caml_heap_state*,
                                  mlsize_t, tag_t, reserved_t);
 
+/* Words (with headers) allocated so far by [caml_shared_try_alloc_far] in
+   the far sub-heap of the given (near) heap. */
+uintnat caml_shared_far_alloc_words(struct caml_heap_state*);
+
+/* Emit the far sub-heap's size, live and fragmentation words as
+   runtime_events counters. */
+void caml_emit_far_heap_stats(struct caml_heap_state*);
+
 /* Copy the domain-local heap stats into a heap stats sample. */
 void caml_collect_heap_stats_sample(
   struct caml_heap_state* local,

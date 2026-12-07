@@ -201,6 +201,64 @@ Total {b words} promoted from the minor heap of this Domain to the major heap
 in the last minor collection.
 @since 5.4
 *)
+| EV_C_FAR_PROMOTED_WORDS
+(**
+Total {b words} promoted from the minor heap of this Domain directly into
+far memory in the last minor collection (young values reachable from far
+memory).
+@since 5.5
+*)
+| EV_C_FAR_EDGES
+(**
+Far-to-near pointers marked by all domains in the major GC cycle that just
+ended. Far migration runs when this reaches the [f] threshold.
+@since 5.5
+*)
+| EV_C_FAR_EDGES_RECORDED
+(**
+Far-to-near pointers recorded by this Domain's marking in the cycle that
+just ended, as seeds for far migration.
+@since 5.5
+*)
+| EV_C_FAR_EDGES_OVERFLOW
+(**
+1 if this Domain's record of far-to-near pointers overflowed in the cycle
+that just ended (far migration then scans all far blocks), 0 otherwise.
+@since 5.5
+*)
+| EV_C_FAR_MIGRATE_SEEDS
+(**
+Recorded far-to-near pointers a far migration started from (0 if it
+scanned all far blocks).
+@since 5.5
+*)
+| EV_C_FAR_MIGRATED_BLOCKS
+(**
+Blocks moved from near into far memory by a far migration.
+@since 5.5
+*)
+| EV_C_FAR_MIGRATED_WORDS
+(**
+{b Words} (with headers) moved from near into far memory by a far
+migration.
+@since 5.5
+*)
+| EV_C_FAR_HEAP_WORDS
+(**
+Size in {b words} of this Domain's far sub-heap (pools and large
+allocations).
+@since 5.5
+*)
+| EV_C_FAR_HEAP_LIVE_WORDS
+(**
+Live {b words} in this Domain's far sub-heap.
+@since 5.5
+*)
+| EV_C_FAR_HEAP_FRAG_WORDS
+(**
+{b Words} of this Domain's far sub-heap pools lost to fragmentation.
+@since 5.5
+*)
 
 (** The type for span events emitted by the runtime. *)
 type runtime_phase =
@@ -468,6 +526,25 @@ Event spanning releasing the evacuated pools at the end of a compaction.
 Event spanning a domain needing to empty its minor heap for a new allocation.
 This includes time spent trying to become stop-the-world leader.
 @since 5.4
+*)
+| EV_MINOR_EPHE_CLEAN
+(**
+Event spanning the cleaning of ephemerons whose keys are in the minor heap at
+the end of a minor GC.
+@since 5.5
+*)
+| EV_FAR_MIGRATE
+(**
+Event spanning the far migration at the start of a compaction: moving the near
+blocks reachable from far memory into far memory. Runs on one domain while the
+others wait.
+@since 5.5
+*)
+| EV_COMPACT_EVACUATE_FAR
+(**
+Event spanning evacuating the far sub-heap's pools during a compaction
+(defragmentation of far memory). Nested in [EV_COMPACT_EVACUATE].
+@since 5.5
 *)
 
 (** Lifecycle events for Runtime_events and domains. *)
